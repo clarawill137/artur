@@ -4,6 +4,7 @@
 import * as D from './data.js';
 import * as SP from './spy.js';
 import * as SH from './ship.js';
+import * as HQ from './hq.js';
 
 export let A = null;
 export function setApi(a) { A = a; }
@@ -356,6 +357,22 @@ export function opLog(o, t, kind = 'note') {
 }
 export const statusName = (id) => (D.STATUS_OPS.find(s => s[0] === id) || D.STATUS_OPS[0])[1];
 
+/**
+ * 0.8: та же операция под другим названием («Амстердам: насосная станция» = «Операция в Амстердаме»): общие
+ * значимые слова названия и места. Летописец и «из истории» больше не плодят Амстердам за Амстердамом.
+ */
+const OP_STOP = new Set(['операция', 'операции', 'миссия', 'миссии', 'задание', 'задания', 'вылазка', 'сделка', 'operation', 'mission', 'против', 'после', 'через']);
+const opWords = (t) => new Set(norm(t).split(/[^a-zа-яё0-9]+/i).filter(w => w.length > 3 && !OP_STOP.has(w)).map(w => w.slice(0, 6)));
+export function sameOp(o, x) {
+    if (norm(o?.name) && norm(o.name) === norm(x?.name)) return true;
+    const a = opWords(`${o?.name || ''} ${o?.where || ''}`);
+    const b = opWords(`${x?.name || ''} ${x?.where || ''}`);
+    if (!a.size || !b.size) return false;
+    let k = 0;
+    for (const w of b) if (a.has(w)) k++;
+    return k / Math.min(a.size, b.size) >= 0.5;
+}
+
 // ───────────── досье ─────────────
 
 export function lifePeople() {
@@ -560,6 +577,8 @@ export function promptNote(type) {
     }
     try { if (e.id !== 'none') parts.push(...SP.notes(e)); } catch (err) { console.warn('[АРТУР] шпионское', err); }
     try { SH.tick(); parts.push(...SH.notes(e)); } catch (err) { console.warn('[АРТУР] Скиталец', err); }
+    // 0.8: Штаб А.И.М. — дни идут по принятым ответам (не при свайпе), модель знает, кто в разъездах и что у директора
+    try { if (e.id === 'aim') { HQ.tick(type); parts.push(...HQ.notes(e)); } } catch (err) { console.warn('[АРТУР] Штаб', err); }
     for (const s of m.shots) parts.push(s.text);
     if (liveInit) parts.push(`[АРТУР сам, в этом ответе: ${liveInit}. Одна-две реплики его голосом, по делу, не перетягивая сцену. Если сцена интимная — молчит, разве что пожар.]`);
     return parts.join('\n');
@@ -610,7 +629,11 @@ export function afterPost(i, j) {
         if (str(x.note)) opLog(o, str(x.note));
     }
     const no = a.newop && typeof a.newop === 'object' ? a.newop : null;
-    if (no && str(no.name) && !ops().some(o => norm(o.name) === norm(no.name))) { addOp({ name: cut(str(no.name), 80), goal: str(no.goal), where: str(no.where), src: 'chron', fresh: true }); out.push(`Новая операция: ${str(no.name)}`); }
+    if (no && str(no.name)) {
+        const same = ops().find(o => sameOp(o, no));
+        if (same) { if (str(no.goal) && !same.log.some(l => norm(l.t) === norm(no.goal))) opLog(same, cut(str(no.goal), 200)); }
+        else { addOp({ name: cut(str(no.name), 80), goal: str(no.goal), where: str(no.where), src: 'chron', fresh: true }); out.push(`Новая операция: ${str(no.name)}`); }
+    }
     if (e.stones) {
         const ds = Math.max(-10, Math.min(10, Number(a.stones) || 0));
         if (ds) m.med.stones = clamp((Number(m.med.stones) || 0) + ds);

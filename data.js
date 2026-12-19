@@ -53,6 +53,7 @@ export const eraById = (id) => ERAS.find(e => e.id === id) || ERAS[ERAS.length -
 // ───────────── приложения ─────────────
 // [id, значок Life, подпись по умолчанию]
 export const APPS = {
+    hq: ['landmark', 'Штаб'],
     lab: ['flask', 'Лаборатория'],
     ops: ['target', 'Операции'],
     hydra: ['eye', 'Гидра'],
@@ -71,7 +72,7 @@ export const APPS = {
 
 // Какие приложения есть в эпохе и как они там называются.
 export const ERA_APPS = {
-    aim: { lab: 'Лаборатория', ops: 'Операции', dossier: 'Досье', radar: 'Радар', med: 'Медблок', home: 'Дом', sharik: 'Шарик', bases: 'Базы', files: 'Протоколы и архив', artur: 'А.Р.Т.У.Р.', cipher: 'Шифровки', agents: 'Агентура' },
+    aim: { hq: 'Штаб', lab: 'Лаборатория', ops: 'Операции', dossier: 'Досье', radar: 'Радар', med: 'Медблок', home: 'Дом', sharik: 'Шарик', bases: 'Базы', files: 'Протоколы и архив', artur: 'А.Р.Т.У.Р.', cipher: 'Шифровки', agents: 'Агентура' },
     shield: { ops: 'Дела Щ.И.Т.а', hydra: 'Гидра', dossier: 'Досье', lab: 'Лаборатория', radar: 'Сводки', med: 'Медблок', bases: 'Объекты', files: 'Архив', sharik: 'Шарик', artur: 'А.Р.Т.У.Р.', cipher: 'Шифровки', agents: 'Агентура' },
     run: { bases: 'Явки', radar: 'Слежка', lab: 'Кухонная лаба', ops: 'Дела', med: 'Аптечка', files: 'Архив', sharik: 'Шарик', artur: 'А.Р.Т.У.Р.', cipher: 'Шифровки', agents: 'Связные' },
     ship: { bridge: 'Мостик', ops: 'Курс', bases: 'Корабль', lab: 'Бортовая лаба', radar: 'Миры', med: 'Медотсек', files: 'Бортжурнал', sharik: 'Шарик', artur: 'А.Р.Т.У.Р.' },

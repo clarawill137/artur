@@ -5,6 +5,7 @@ import * as C from './core.js';
 import * as D from './data.js';
 import * as SP from './spy.js';
 import * as SH from './ship.js';
+import * as HQ from './hq.js';
 import * as DS from './dossier.js';
 import * as H from './history.js';
 import * as HM from './home.js';
@@ -161,6 +162,7 @@ function screen(e) {
         case 'cipher': return SP.cipherHtml(e, { head, sec, btn, ic, empty });
         case 'agents': return SP.agentsHtml(e, { head, sec, btn, ic, empty });
         case 'bridge': return SH.bridgeHtml(e, { head, sec, btn, ic, empty });
+        case 'hq': return HQ.html(e, { head, sec, btn, ic, empty });
         case 'artur': return arturHtml(e);
         default: return deskHtml(e);
     }
@@ -228,6 +230,7 @@ function statTiles(e) {
 function tileSub(id, e) {
     const m = C.M();
     switch (id) {
+        case 'hq': return HQ.tileSub();
         case 'lab': { if (C.angarLab()) return 'в Ангаре'; const n = C.projects().length; return n ? `${n} ${plural(n, 'проект', 'проекта', 'проектов')}` : 'пусто'; }
         case 'ops': { const l = C.ops().find(o => o.status === 'live'); if (l) return `идёт: ${C.cut(l.name, 20)}`; const n = C.ops().filter(o => o.status === 'plan').length; return n ? `${n} в плане` : 'пусто'; }
         case 'dossier': { const n = C.dossierList().length; return `${n} ${plural(n, 'дело', 'дела', 'дел')}`; }
@@ -1004,7 +1007,11 @@ export async function onClick(ev) {
         const withBusy = async (b, fn) => { const html = b.innerHTML; b.disabled = true; b.innerHTML = '…'; try { return await fn(); } catch (err) { C.toast('warning', esc(String(err?.message || err))); return null; } finally { if (b.isConnected) { b.disabled = false; b.innerHTML = html; } } };
         try { if (await SP.act(act, el, { after, form, withBusy })) return; } catch (err) { console.warn('[АРТУР] шпионское', err); C.toast('warning', esc(String(err?.message || err))); return; }
     }
-    if (act.startsWith('sh') && /^sh[A-Z]/.test(act)) { try { if (await SH.act(act, el, { after })) return; } catch (err) { console.warn('[АРТУР] Скиталец', err); C.toast('warning', esc(String(err?.message || err))); return; } }
+    if (/^hq[A-Z]/.test(act)) {
+        const hqRun = (key, fn) => run(key, fn);
+        try { if (await HQ.act(act, el, { after, form, run: hqRun })) return; } catch (err) { console.warn('[АРТУР] Штаб', err); C.toast('warning', esc(String(err?.message || err))); return; }
+    }
+        if (act.startsWith('sh') && /^sh[A-Z]/.test(act)) { try { if (await SH.act(act, el, { after })) return; } catch (err) { console.warn('[АРТУР] Скиталец', err); C.toast('warning', esc(String(err?.message || err))); return; } }
     switch (act) {
         case 'open': open(el.dataset.app || null, id || null); return;
         case 'close': close(); return;

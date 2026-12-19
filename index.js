@@ -7,6 +7,7 @@ import * as DS from './dossier.js';
 import * as HM from './home.js';
 import * as P from './pet.js';
 import { initChibi } from './chibi.js';
+import * as HQ from './hq.js';
 
 const ID = 'ar';
 let api = null;
@@ -27,6 +28,8 @@ function register() {
         chron: () => (C.asleep() ? null : C.chronHook()),
         afterPost: (i, j) => { if (C.asleep()) return; toastEvents([...C.afterPost(i, j), ...DS.chronLog(j?.art?.dossier), ...HM.chronHome(j?.art?.home)]); U.renderSoon(); },
         sceneHtml: () => (C.asleep() ? '' : U.sceneHtml()),
+        // 0.8: Штаб — сцены директора, возвращения групп, сроки контрактов и зарплаты в календаре Life
+        calEvents: (from, to) => (C.asleep() ? [] : HQ.calEvents(from, to)),
     });
     return true;
 }
@@ -66,11 +69,11 @@ function settingsDrawer() {
     document.getElementById('ar_chibi')?.addEventListener('change', function () { C.cfg().chibi = this.checked; C.saveCfg(); const h = document.getElementById('ar-chibi'); if (h && !this.checked) h.style.display = 'none'; });
 }
 
-const APPS = ['lab', 'ops', 'dossier', 'radar', 'med', 'home', 'bases', 'files', 'sharik', 'hydra', 'cipher', 'agents', 'bridge', 'artur'];
+const APPS = ['hq', 'lab', 'ops', 'dossier', 'radar', 'med', 'home', 'bases', 'files', 'sharik', 'hydra', 'cipher', 'agents', 'bridge', 'artur'];
 
 /** Мост для соседей: Клиника открывает отсюда пульт медблока (Камни, протез, лазарет) и знает, что плитку «Медблок» Арт отдаёт ей сам. */
 globalThis.Artur = {
-    version: '0.7.0',
+    version: '0.8.0',
     klinika: true,
     open: (app = null) => openArt(APPS.includes(app) ? app : null),
     asleep: () => { try { return C.asleep(); } catch { return false; } },

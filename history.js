@@ -101,7 +101,7 @@ export async function extractOps() {
     for (const x of arr(j.ops)) {
         const name = str(x?.name);
         if (!name) continue;
-        const ex = C.ops().find(o => sameName(o.name, name));
+        const ex = C.ops().find(o => sameName(o.name, name) || C.sameOp(o, x));
         if (ex) { if (mergeOp(ex, x)) updated++; continue; }
         const st = D.STATUS_OPS.some(s => s[0] === str(x.status)) ? str(x.status) : 'plan';
         const o = C.addOp({ name: C.cut(name, 80), status: st, goal: C.cut(str(x.goal), 300), where: C.cut(str(x.where), 120), when: C.cut(str(x.when), 80), team: arr(x.team).map(str).filter(Boolean), risk: Math.max(1, Math.min(5, Number(x.risk) || 3)), src: 'hist', fresh: true });
