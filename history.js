@@ -40,10 +40,10 @@ export async function historyText(focus = []) {
     const chat = SillyTavern.getContext().chat || [];
     const posts = [];
     let pl = 0;
-    for (let i = chat.length - 1; i >= 0 && pl < 12000; i--) {
+    for (let i = chat.length - 1; i >= 0 && pl < 45000; i--) {
         const m = chat[i];
         if (!m || m.is_system || m.extra?.type === 'comment') continue;
-        const t = `[#${i}] ${m.name}: ${C.cut(C.plain(m.mes), 1400)}`;
+        const t = `[#${i}] ${m.name}: ${C.mid(C.plain(m.mes), posts.length < 2 ? 16000 : 3500)}`;
         posts.unshift(t);
         pl += t.length;
     }

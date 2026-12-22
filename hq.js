@@ -674,7 +674,7 @@ export async function aiOffers() {
 Ответ — только JSON: {"offers":[{"client":"id","title":"3–6 слов","pitch":"1–2 предложения: чего хотят и почему А.И.М.","sum":2.5,"strings":["id"],"missions":[{"kind":"id","name":"3–6 слов","goal":"1–2 предложения","where":"город/место","diff":3,"days":4,"risk":3,"hedy":false}]}],"board":[{"kind":"id","name":"","goal":"","where":"","diff":2,"days":3,"risk":2,"hedy":false}]}
 sum — миллионы долларов (0.3–12). diff и risk 1–5, days 1–10.`;
     const usr = `Дата истории: ${k.date || '—'}. ${C.eraLore()}\nКасса: ${money(h.cash)}; доверие: ${Q.CLIENTS.map(c => `${c.id} ${h.rep[c.id]}`).join(', ')}.\nУже есть: ${have.join('; ') || 'ничего'}\nНедавние события: ${ev.join(' | ') || '—'}`;
-    const j = await A.askJson([{ role: 'system', content: sys }, { role: 'user', content: usr }], 2200, { what: 'Штаб: предложения', check: (x) => Array.isArray(x?.offers) || Array.isArray(x?.board) });
+    const j = await C.stay(A.askJson([{ role: 'system', content: sys }, { role: 'user', content: usr }], 2200, { what: 'Штаб: предложения', check: (x) => Array.isArray(x?.offers) || Array.isArray(x?.board) }));
     let n = 0;
     const d = today() || '';
     const mk = (x) => {

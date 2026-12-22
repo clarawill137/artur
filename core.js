@@ -26,9 +26,11 @@ const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const dmy = (t) => { if (t == null) return ''; const d = new Date(t); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`; };
 
+/** Длинное — начало и длинный конец: «первые 1200 знаков» нынешнего поста — это шапка и один абзац. */
+export const mid = (t, n) => { t = String(t || ''); if (t.length <= n) return t; const h = Math.floor(n * 0.35); return `${t.slice(0, h).trimEnd()} […] ${t.slice(-(n - h)).trimStart()}`; };
 export function plain(mes) {
     return String(mes || '')
-        .replace(/<(horae\w*|details|think|thinking|summary|style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+        .replace(/<(horae\w*|details|think|thinking|summary|style|script|compass|matrix|preg)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
         .replace(/<[^>]+>/g, ' ').replace(/```[\s\S]*?```/g, ' ').replace(/[*_~`#|]/g, '').replace(/[ \t]+/g, ' ').trim();
 }
 
@@ -665,10 +667,17 @@ export function afterPost(i, j) {
 
 // ───────────── запросы к модели (профиль Летописца) ─────────────
 
+const chatNow = () => { try { const c = ctx(); return String(c.getCurrentChatId?.() || c.chatId || ''); } catch { return ''; } };
+/** Пока модель думала, открыли другой чат — чужой ответ сюда не пишем (раньше вещи одной истории ложились в другую). */
+export async function stay(p) {
+    const was = chatNow();
+    const r = await p;
+    if (chatNow() !== was) throw new Error('Пока модель думала, открылся другой чат — сюда не записала. Вернись и нажми ещё раз');
+    return r;
+}
 export async function ask(system, user, tokens = 600) {
     if (!A?.askModel) throw new Error('Нужен Life: Арт говорит через его Летописца.');
-    const out = await A.askModel([{ role: 'system', content: system }, { role: 'user', content: user }], tokens);
-    return out;
+    return stay(A.askModel([{ role: 'system', content: system }, { role: 'user', content: user }], tokens));
 }
 export const jsonOf = (t) => { try { return A?.extractJson?.(t) || JSON.parse(String(t).replace(/```(?:json)?/g, '').trim()); } catch { return null; } };
 
