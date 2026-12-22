@@ -500,6 +500,40 @@ export function sharikTick() {
     s.t = k.t; s.mes = k.mes;
     return s;
 }
+// 0.8.2: заряд — по истории. «Заряд 9%» раньше заряжало его до ста, а «поставила на зарядку» Летописец мог не назвать — и
+// Шарик третий день «жалобно пищал» после того, как его зарядили.
+const CHARGED = /(?<![а-яё])(?:перезаря|подзаря|заряж[а-яё]*|заряди[лт]|на\s+(?:под)?заряд|в\s+розетк|к\s+розетк|подключи)|диод[^.!?\n]{0,90}зел[её]н|зел[её]н[а-яё]*\s+(?:диод|огон)/i;
+const DRAINED = /(?<![а-яё])(?:разряж|разряди|почти\s+сел|сел(?:а|о)?\s+батаре|батаре[а-яё]*\s+(?:почти\s+)?се[лд]|заглох|выключился)/i;
+/** Что фраза говорит о заряде: число процентов, 100 — зарядили, 6 — сел, null — ничего. */
+export function chargeOf(t) {
+    const s = String(t || '');
+    const m = s.match(/(\d{1,3})\s*%/);
+    if (m && /заряд|разряж|батаре/i.test(s)) return clamp(+m[1]);
+    return DRAINED.test(s) && !/(?<![а-яё])(?:перезаря|подзаря|зарядил)/i.test(s) ? 6 : CHARGED.test(s) ? 100 : null;
+}
+/** Шарик в самом тексте поста: последняя фраза с ним, где речь о заряде. */
+export function chargeIn(text) {
+    let out = null;
+    for (const s of String(text || '').match(/[^.!?\n]*Шарик[^.!?\n]*[.!?\n]?/g) || []) { const c = chargeOf(s); if (c != null) out = c; }
+    return out;
+}
+/** Однажды на чат: Шарик «сел» по счёту, а в последних постах его заряжали — догнать историю. */
+export function sharikCatchUp() {
+    const s = M().sharik;
+    if (s.v82) return;
+    s.v82 = true;
+    if ((Number(s.charge) || 0) > 15) return;
+    const chat = ctx().chat || [];
+    for (let i = chat.length - 1, n = 0; i >= 0 && n < 40; i--, n++) {
+        const c = chargeIn(plainOf(chat[i]?.mes));
+        if (c == null) continue;
+        s.charge = clamp(c - Math.min(60, (chat.length - 1 - i) * 1.5));
+        save();
+        return;
+    }
+}
+const plainOf = (t) => String(t || '').replace(/<(details|horae\w*|compass|matrix|preg)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ');
+
 export function sharikMood(s = M().sharik) {
     const c = Number(s.charge) || 0, love = Number(s.love) || 0, dirt = Number(s.dirt) || 0, wear = Number(s.wear) || 0;
     const fear = Object.values(M().home?.zones || {}).includes('breach');
@@ -555,6 +589,7 @@ export function promptNote(type) {
     if (!c.on || !hasChat()) return '';
     const e = era();
     if (e.id === 'none') return '';
+    try { sharikCatchUp(); } catch (err) { console.warn('[АРТУР] Шарик', err); }
     try { maybeInit(type); } catch (err) { console.warn('[АРТУР] инициатива', err); }
     const m = M();
     const parts = [];
@@ -651,7 +686,7 @@ export function afterPost(i, j) {
     const sh = str(a.sharik);
     if (sh) {
         const s = sharikTick();
-        if (/заряд|розетк|подключ/i.test(sh)) s.charge = 100;
+        const c = chargeOf(sh); if (c != null) s.charge = c;
         if (/глад|обнял|похвал|ласк/i.test(sh)) { s.love = clamp((Number(s.love) || 0) + 20); s.sad = false; }
         if (/почист|помыл|протёр|протер/i.test(sh)) s.dirt = 0;
         if (/смазал|починил|подкрут/i.test(sh)) s.wear = 0;
@@ -659,6 +694,8 @@ export function afterPost(i, j) {
         s.log.unshift({ t: cut(sh, 120), at: clock().date, mes: i });
         s.log = s.log.slice(0, 20);
     }
+    // Летописец про зарядку мог не сказать — а в посте она есть
+    if (!sh || chargeOf(sh) == null) { const c = chargeIn(plainOf(ctx().chat?.[i]?.mes)) ?? chargeIn(plainOf(ctx().chat?.[i - 1]?.is_user ? ctx().chat[i - 1].mes : '')); if (c != null) { sharikTick().charge = c; } }
     if (e.artur && str(a.remark)) feed(str(a.remark), 'artur', { mes: i });
     if (e.artur && str(a.idea)) { m.ideas.unshift({ id: uid(), era: e.id, text: cut(str(a.idea), 200), at: clock().date }); m.ideas = m.ideas.slice(0, 20); }
     save();

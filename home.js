@@ -282,9 +282,28 @@ export function renameArm(id, name) { const a = H().arms.find(x => x.id === id);
 
 // ───────────── что уходит модели ─────────────
 
+/**
+ * 0.8.2: дом сверяется со сценой. Режим «Никого» включают перед уходом и забывают — и Арт докладывал модели «никого дома,
+ * свет выключен», пока хозяева стояли в ванной. Кто-то дома — «Никого» снимается сам; настал день — снимается ночной.
+ */
+export function homeSync() {
+    const h = H(), k = C.clock();
+    // свет помнит день, когда его поставили: «выключен» с прошлой недели — уже не про эту сцену
+    if (h.lightWas !== h.light) { h.lightDay = h.lightWas === undefined ? '' : k.day; h.lightWas = h.light; }
+    if (!atHome(k.loc) || !k.cast.length) return false;
+    const day = k.hour != null && k.hour >= 9 && k.hour < 20;
+    if (h.mode !== 'away' && !(h.mode === 'night' && day)) return false;
+    log(h.mode === 'away' ? 'Дома кто-то есть — режим «Никого» снят сам' : 'Утро — ночной режим снят сам', 'mode');
+    h.mode = 'home';
+    if (h.light === 'off' || h.light === 'night') { h.light = 'warm'; h.lightWas = 'warm'; h.lightDay = k.day; }
+    C.save();
+    return true;
+}
+
 export function promptLine() {
     const e = C.era();
     if (!C.cfg().on || !hasHome(e) || !atHome()) return '';
+    homeSync();
     const h = H();
     const p = [];
     if (h.mode !== 'home') p.push(HD.MODE_NOTE[h.mode]);
@@ -294,7 +313,7 @@ export function promptLine() {
     const gl = Number(h.grid?.level) || 0;
     if (gl > 0) p.push(`защитный контур взведён: «${(HD.GRID_LEVELS[gl] || [])[1]}» (${(HD.GRID_LEVELS[gl] || [])[2]})`);
     const l = HD.LIGHTS.find(x => x[0] === h.light);
-    if (l && h.light !== 'warm') p.push(l[2]);
+    if (l && h.light !== 'warm' && (h.light === 'red' || h.lightDay === C.clock().day)) p.push(l[2]);
     const lau = laundry();
     if (lau.st === 'wash') p.push('гудит стиральная машина');
     if (lau.st === 'wet') p.push('стирка закончилась, мокрое бельё ждёт');
